@@ -37,7 +37,7 @@ impl FormatLoader for ObjLoader {
 
         // Content detection: look for OBJ vertex/face lines
         if let Ok(text) = std::str::from_utf8(data) {
-            let sample = &text[..text.len().min(4000)];
+            let sample = &text[..text.floor_char_boundary(4000)];
             let mut has_vertex = false;
             let mut has_face = false;
             for line in sample.lines() {

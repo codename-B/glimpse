@@ -7,9 +7,9 @@
 ;   "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\glimpse.iss
 
 #define MyAppName "glimpse"
-#define MyAppVersion "0.4.0"
+#define MyAppVersion "0.4.1"
 #define MyAppPublisher "glimpse Contributors"
-#define MyAppURL "https://github.com/user/glimpse"
+#define MyAppURL "https://github.com/codename-B/glimpse"
 #define MyAppDescription "3D model thumbnail previews in Windows Explorer"
 #define MyCLSID "{{A4C82A78-4C33-4420-83C4-F77C8C80514D}"
 #define MyThumbGUID "{{E357FCCD-A995-4576-B01F-234630154E96}"

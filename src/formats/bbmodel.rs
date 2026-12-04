@@ -55,7 +55,7 @@ impl FormatLoader for BbmodelLoader {
 
         // Check for Blockbench JSON structure
         if let Ok(text) = std::str::from_utf8(data) {
-            let sample = &text[..text.len().min(2000)];
+            let sample = &text[..text.floor_char_boundary(2000)];
             // Blockbench files have "meta" with "format_version" and "elements" array
             return sample.contains("\"meta\"") && sample.contains("\"format_version\"");
         }

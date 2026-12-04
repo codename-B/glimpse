@@ -34,7 +34,7 @@ impl FormatLoader for McJavaLoader {
         }
 
         if let Ok(text) = std::str::from_utf8(data) {
-            let sample = &text[..text.len().min(4000)];
+            let sample = &text[..text.floor_char_boundary(4000)];
 
             // MC Java models are identified by "parent" field or "texture_size" (underscore)
             let has_mc_marker =

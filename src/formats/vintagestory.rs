@@ -58,7 +58,7 @@ impl FormatLoader for VintageStoryLoader {
         // VS files have "elements" array with cardinal face names and from/to cube definitions
         // Note: JSON5 allows unquoted keys, so check for both quoted and unquoted versions
         if let Ok(text) = std::str::from_utf8(data) {
-            let sample = &text[..text.len().min(4000)];
+            let sample = &text[..text.floor_char_boundary(4000)];
 
             // Reject files that match other JSON-based formats:
             // - MC Bedrock has "minecraft:geometry"

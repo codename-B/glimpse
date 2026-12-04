@@ -239,7 +239,7 @@ fn extract_node_triangles(
                 None => (0..positions.len() as u32).collect(),
             };
 
-            for tri_indices in indices.chunks_exact(3) {
+            for tri_indices in indices.as_chunks::<3>().0 {
                 let i0 = tri_indices[0] as usize;
                 let i1 = tri_indices[1] as usize;
                 let i2 = tri_indices[2] as usize;
@@ -335,7 +335,7 @@ fn convert_to_rgba(pixels: &[u8], format: gltf::image::Format) -> Vec<u8> {
         Format::R8G8B8A8 => pixels.to_vec(),
         Format::R8G8B8 => {
             let mut rgba = Vec::with_capacity(pixels.len() / 3 * 4);
-            for chunk in pixels.chunks_exact(3) {
+            for chunk in pixels.as_chunks::<3>().0 {
                 rgba.push(chunk[0]);
                 rgba.push(chunk[1]);
                 rgba.push(chunk[2]);
@@ -355,7 +355,7 @@ fn convert_to_rgba(pixels: &[u8], format: gltf::image::Format) -> Vec<u8> {
         }
         Format::R8G8 => {
             let mut rgba = Vec::with_capacity(pixels.len() * 2);
-            for chunk in pixels.chunks_exact(2) {
+            for chunk in pixels.as_chunks::<2>().0 {
                 rgba.push(chunk[0]);
                 rgba.push(chunk[1]);
                 rgba.push(0);
