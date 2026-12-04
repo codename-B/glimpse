@@ -154,6 +154,38 @@ fn test_bbmodel_empty_elements() {
     assert!(matches!(result, Err(LoadError::NoGeometry)));
 }
 
+#[test]
+fn test_bbmodel_vintagestory_format_uses_xyz_order() {
+    let bbmodel = br#"{
+        "meta": {"format_version": "4.0", "model_format": "formatVS"},
+        "elements": [{
+            "from": [0, 0, 0],
+            "to": [4, 1, 1],
+            "rotation": [90, 90, 0],
+            "origin": [0, 0, 0],
+            "faces": {
+                "north": {"uv": [0, 0, 1, 1], "texture": 0},
+                "south": {"uv": [0, 0, 1, 1], "texture": 0}
+            }
+        }]
+    }"#;
+
+    let model = formats::bbmodel::BbmodelLoader
+        .load_from_bytes(bbmodel)
+        .unwrap();
+    let extent = |axis: usize| {
+        let values = model
+            .triangles
+            .iter()
+            .flat_map(|t| t.verts.iter().map(move |v| v[axis]));
+        let (min, max) = values.fold((f32::MAX, f32::MIN), |(lo, hi), v| (lo.min(v), hi.max(v)));
+        max - min
+    };
+
+    // XYZ stands it upright
+    assert!(extent(1) > extent(2));
+}
+
 // ===========================================================================
 // Vintage Story parsing tests (synthetic data)
 // ===========================================================================
@@ -235,6 +267,31 @@ fn test_vintagestory_with_rotation() {
         "Rotation should be parsed: {:?}",
         result.err()
     );
+}
+
+#[test]
+fn test_vintagestory_missing_rotation_origin_is_zero() {
+    let vs_model = br#"{
+        "elements": [{
+            "from": [4, 0, 0],
+            "to": [8, 2, 2],
+            "rotationY": 180,
+            "faces": {
+                "north": {},
+                "south": {}
+            }
+        }]
+    }"#;
+
+    let model = formats::vintagestory::VintageStoryLoader
+        .load_from_bytes(vs_model)
+        .unwrap();
+
+    // Half turn flips X sign
+    assert!(model
+        .triangles
+        .iter()
+        .all(|t| t.verts.iter().all(|v| v[0] < 0.0)));
 }
 
 // ===========================================================================

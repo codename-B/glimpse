@@ -503,26 +503,16 @@ fn convert_vs_cube_to_triangles(
         || elem_angles[1].abs() > 0.001
         || elem_angles[2].abs() > 0.001
     {
-        let origin = element
-            .rotation_origin
-            .map(|o| {
-                // Rotation origin is also in local space; offset to world space
-                scale_vec3(
-                    [
-                        o[0] + parent_offset[0],
-                        o[1] + parent_offset[1],
-                        o[2] + parent_offset[2],
-                    ],
-                    scale,
-                )
-            })
-            .unwrap_or_else(|| {
-                [
-                    (from[0] + to[0]) / 2.0,
-                    (from[1] + to[1]) / 2.0,
-                    (from[2] + to[2]) / 2.0,
-                ]
-            });
+        // Missing origin is parent-space zero
+        let o = element.rotation_origin.unwrap_or([0.0; 3]);
+        let origin = scale_vec3(
+            [
+                o[0] + parent_offset[0],
+                o[1] + parent_offset[1],
+                o[2] + parent_offset[2],
+            ],
+            scale,
+        );
         let transform = RotationTransform::new(origin, elem_angles);
         rotate_vertices(&vertices, &transform)
     } else {
