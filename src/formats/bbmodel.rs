@@ -109,11 +109,11 @@ struct BbmodelMeta {
 ///
 /// Blockbench formats can specify `euler_order` as either "XYZ" or "ZYX".
 /// The "free" and "bedrock" formats use ZYX; "java_block" uses single-axis
-/// rotation where order doesn't matter.
+/// rotation where order doesn't matter; Vintage Story ("formatVS") uses XYZ.
 fn euler_order_for_format(format: &str) -> RotationOrder {
     match format {
         // Java block models only allow single-axis rotation, order irrelevant
-        "java_block" => RotationOrder::XYZ,
+        "java_block" | "formatVS" => RotationOrder::XYZ,
         // Most Blockbench formats (free, bedrock, etc.) use ZYX
         _ => RotationOrder::ZYX,
     }
