@@ -35,7 +35,7 @@ impl FormatLoader for McBedrockLoader {
         }
 
         if let Ok(text) = std::str::from_utf8(data) {
-            let sample = &text[..text.len().min(4000)];
+            let sample = &text[..text.floor_char_boundary(4000)];
             return sample.contains("\"minecraft:geometry\"");
         }
 

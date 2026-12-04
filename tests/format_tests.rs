@@ -31,6 +31,18 @@ fn save_test_png(pixels: &[u8], width: u32, height: u32, filename: &str) {
 // ===========================================================================
 
 #[test]
+fn test_format_detection_handles_utf8_sample_boundaries() {
+    // Multibyte character straddles limit
+    for limit in [2000, 4000] {
+        let data = format!("{{\"name\":\"{}é模型\"}}", "x".repeat(limit - 10));
+        for loader in formats::get_loaders() {
+            assert!(!loader.can_load(data.as_bytes(), None));
+        }
+        assert!(formats::find_loader(data.as_bytes(), Some("json")).is_none());
+    }
+}
+
+#[test]
 fn test_gltf_loader_detection_glb_magic() {
     let loader = formats::gltf::GltfLoader;
 
