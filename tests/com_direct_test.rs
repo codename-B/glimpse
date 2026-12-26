@@ -19,6 +19,8 @@
 //! cargo test --test com_direct_test -- --ignored --nocapture
 //! ```
 
+#![cfg(windows)]
+
 use std::ffi::CString;
 use std::fs;
 use std::path::PathBuf;

@@ -243,5 +243,8 @@ fn convert_raw_obj_to_triangles(
         return Err(LoadError::NoGeometry);
     }
 
-    Ok(ModelData { triangles })
+    Ok(ModelData {
+        triangles,
+        preview: None,
+    })
 }

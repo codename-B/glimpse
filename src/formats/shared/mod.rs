@@ -22,3 +22,8 @@ pub mod texture;
 pub use cube::{compute_cube_vertices, scale_vec3, CubeFace, BLOCK_SCALE, CUBE_FACES};
 pub use json::{json_str_or_none, parse_vec3};
 pub use rotation::{rotate_vertices, rotate_vertices_xyz, RotationOrder, RotationTransform};
+
+/// Rotate −90° about X to map the model's Z axis to the renderer's Y axis.
+pub fn z_up_to_y_up(v: [f32; 3]) -> [f32; 3] {
+    [v[0], v[2], -v[1]]
+}

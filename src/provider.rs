@@ -1,7 +1,5 @@
-//! Implements the COM object that provides `IThumbnailProvider` and `IInitializeWithStream`.
-//!
-//! Windows Explorer instantiates this object, initializes it with file data
-//! via IInitializeWithStream, then calls GetThumbnail to obtain an HBITMAP.
+//! Explorer calls `IThumbnailProvider::GetThumbnail` after initializing the
+//! provider with a path (`IInitializeWithFile`) or a stream (`IInitializeWithStream`).
 //!
 //! # Examples
 //! ```
@@ -267,7 +265,7 @@ unsafe extern "system" fn release_impl(this: *mut c_void) -> u32 {
         drop(Box::from_raw(wrapper));
         drop(Arc::from_raw(inner_ptr));
         // Tell COM runtime this object is gone
-        crate::LOCK_COUNT.fetch_sub(1, Ordering::Relaxed);
+        crate::server::LOCK_COUNT.fetch_sub(1, Ordering::Relaxed);
     }
 
     count
@@ -569,7 +567,7 @@ fn read_stream_to_vec(stream: &IStream) -> Result<Vec<u8>> {
 
 /// Creates a top-down 32-bit HBITMAP from an RGBA pixel buffer.
 ///
-/// Windows expects BGRA byte order in DIB sections, so R and B are swizzled.
+/// Explorer expects premultiplied BGRA here.
 ///
 /// # Safety
 ///
@@ -604,7 +602,6 @@ unsafe fn create_hbitmap_from_rgba(pixels: &[u8], width: u32, height: u32) -> Re
         return Err(E_FAIL.into());
     }
 
-    // Copy and swizzle RGBA → BGRA
     let pixel_count = (width * height) as usize;
     let expected_bytes = pixel_count * 4;
     if pixels.len() < expected_bytes {
@@ -612,12 +609,19 @@ unsafe fn create_hbitmap_from_rgba(pixels: &[u8], width: u32, height: u32) -> Re
     }
     let dst = std::slice::from_raw_parts_mut(bits as *mut u8, expected_bytes);
 
-    for i in 0..pixel_count {
-        let s = i * 4;
-        dst[s] = pixels[s + 2]; // B ← R
-        dst[s + 1] = pixels[s + 1]; // G
-        dst[s + 2] = pixels[s]; // R ← B
-        dst[s + 3] = pixels[s + 3]; // A
+    for (out, px) in dst
+        .as_chunks_mut::<4>()
+        .0
+        .iter_mut()
+        .zip(pixels.as_chunks::<4>().0)
+    {
+        let premultiply = |c: u8| (c as u32 * px[3] as u32 / 255) as u8;
+        *out = [
+            premultiply(px[2]),
+            premultiply(px[1]),
+            premultiply(px[0]),
+            px[3],
+        ];
     }
 
     Ok(hbmp)

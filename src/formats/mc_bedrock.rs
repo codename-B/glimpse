@@ -179,7 +179,10 @@ fn convert_bedrock_to_triangles(file: BedrockFile) -> LoadResult {
 
     rotate_triangles_y_180(&mut triangles);
 
-    Ok(ModelData { triangles })
+    Ok(ModelData {
+        triangles,
+        preview: None,
+    })
 }
 
 /// Builds rotation transform chains for each bone (bone → parent → ... → root).

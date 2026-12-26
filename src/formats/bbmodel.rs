@@ -478,7 +478,10 @@ fn convert_bbmodel_to_triangles(model: BbmodelFile) -> LoadResult {
     // Apply a bbmodel-only 180deg yaw so glTF/GLB behavior remains unchanged.
     rotate_triangles_y_180(&mut triangles);
 
-    Ok(ModelData { triangles })
+    Ok(ModelData {
+        triangles,
+        preview: None,
+    })
 }
 
 /// Rotates all triangles 180° around the Y axis through their collective center.

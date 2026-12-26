@@ -183,7 +183,10 @@ fn load_from_gltf(
         return Err(LoadError::NoGeometry);
     }
 
-    Ok(ModelData { triangles })
+    Ok(ModelData {
+        triangles,
+        preview: None,
+    })
 }
 
 /// Recursively walks the glTF scene graph and collects world-space triangles.

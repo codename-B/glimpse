@@ -17,6 +17,8 @@
 use std::path::Path;
 
 use glam::{Mat4, Vec3, Vec4};
+use image::imageops::{self, FilterType};
+use image::{DynamicImage, RgbaImage};
 
 use crate::formats::{self, ModelData, Triangle};
 
@@ -57,6 +59,12 @@ pub fn render_thumbnail_from_path(path: &Path, width: u32, height: u32) -> Optio
     render_model_data(model, width, height)
 }
 
+/// Like [`render_thumbnail_from_path`], but always renders the mesh.
+pub fn render_mesh_from_path(path: &Path, width: u32, height: u32) -> Option<Vec<u8>> {
+    let model = formats::load_mesh_from_path(path).ok()?;
+    render_model_data(model, width, height)
+}
+
 /// Renders a glTF/GLB model from raw bytes into an RGBA pixel buffer.
 /// This is a convenience wrapper that maintains backwards compatibility.
 ///
@@ -88,8 +96,19 @@ pub fn render_gltf_thumbnail_from_path(path: &Path, width: u32, height: u32) -> 
 }
 
 /// Renders loaded model data to pixels.
-fn render_model_data(model: ModelData, width: u32, height: u32) -> Option<Vec<u8>> {
+fn render_model_data(model: ModelData, out_width: u32, out_height: u32) -> Option<Vec<u8>> {
+    if let Some(preview) = model.preview {
+        return Some(fit_preview(preview, out_width, out_height));
+    }
     let triangles = model.triangles;
+
+    // A 512×512 thumbnail at 4× already costs us 2048×2048 samples.
+    let scale = if out_width.max(out_height) > 512 {
+        2
+    } else {
+        4
+    };
+    let (width, height) = (out_width * scale, out_height * scale);
 
     if triangles.is_empty() {
         return None;
@@ -127,7 +146,7 @@ fn render_model_data(model: ModelData, width: u32, height: u32) -> Option<Vec<u8
     // ---- Framebuffer ----
     let w = width as usize;
     let h = height as usize;
-    let mut color_buf = vec![[0.0_f32; 4]; w * h];
+    let mut color_buf = vec![[0u8; 4]; w * h];
     let mut depth_buf = vec![f32::INFINITY; w * h];
 
     // ---- Lighting ----
@@ -226,29 +245,58 @@ fn render_model_data(model: ModelData, width: u32, height: u32) -> Option<Vec<u8
                             continue;
                         }
 
-                        let shaded = [
-                            (base[0] * shade).min(1.0),
-                            (base[1] * shade).min(1.0),
-                            (base[2] * shade).min(1.0),
-                        ];
+                        let shaded = base.map(|c| ((c * shade).clamp(0.0, 1.0) * 255.0) as u8);
 
-                        color_buf[idx] = [shaded[0], shaded[1], shaded[2], 1.0];
+                        color_buf[idx] = [shaded[0], shaded[1], shaded[2], 255];
                     }
                 }
             }
         }
     }
 
-    // ---- Convert f32 → u8 RGBA ----
-    let mut pixels = vec![0u8; w * h * 4];
-    for i in 0..w * h {
-        pixels[i * 4] = (color_buf[i][0].clamp(0.0, 1.0) * 255.0) as u8;
-        pixels[i * 4 + 1] = (color_buf[i][1].clamp(0.0, 1.0) * 255.0) as u8;
-        pixels[i * 4 + 2] = (color_buf[i][2].clamp(0.0, 1.0) * 255.0) as u8;
-        pixels[i * 4 + 3] = (color_buf[i][3].clamp(0.0, 1.0) * 255.0) as u8;
+    Some(downsample(&color_buf, w, scale as usize))
+}
+
+/// Center the preview and pad with transparent pixels.
+fn fit_preview(preview: RgbaImage, width: u32, height: u32) -> Vec<u8> {
+    let scaled = DynamicImage::from(preview)
+        .resize(width, height, FilterType::Triangle)
+        .into_rgba8();
+    let mut canvas = RgbaImage::new(width, height);
+    let x = (width - scaled.width()) / 2;
+    let y = (height - scaled.height()) / 2;
+    imageops::replace(&mut canvas, &scaled, x.into(), y.into());
+    canvas.into_raw()
+}
+
+/// One pixel per `scale`×`scale` block. Only covered samples count towards
+/// RGB, otherwise the background would darken the edges.
+fn downsample(samples: &[[u8; 4]], width: usize, scale: usize) -> Vec<u8> {
+    let out_width = width / scale;
+    let mut pixels = vec![0u8; samples.len() / (scale * scale) * 4];
+
+    for (i, pixel) in pixels.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+        let (x, y) = (i % out_width * scale, i / out_width * scale);
+        let mut sum = [0u32; 3];
+        let mut covered = 0u32;
+
+        for row in y..y + scale {
+            for sample in &samples[row * width + x..][..scale] {
+                covered += (sample[3] != 0) as u32;
+                for c in 0..3 {
+                    sum[c] += sample[c] as u32;
+                }
+            }
+        }
+
+        if covered == 0 {
+            continue;
+        }
+        let alpha = covered * 255 / (scale * scale) as u32;
+        *pixel = [sum[0] / covered, sum[1] / covered, sum[2] / covered, alpha].map(|c| c as u8);
     }
 
-    Some(pixels)
+    pixels
 }
 
 /// Computes the axis-aligned bounding box of all triangle vertices.

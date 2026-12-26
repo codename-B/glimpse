@@ -18,6 +18,8 @@ pub mod mc_bedrock;
 pub mod mc_java;
 pub mod obj;
 pub mod shared;
+pub mod stl;
+pub mod threemf;
 pub mod vintagestory;
 
 use std::path::Path;
@@ -166,12 +168,14 @@ pub struct Triangle {
 ///     color: [1.0, 1.0, 1.0],
 ///     texture: None,
 /// };
-/// let model = ModelData { triangles: vec![tri] };
+/// let model = ModelData { triangles: vec![tri], preview: None };
 /// assert_eq!(model.triangles.len(), 1);
 /// ```
 pub struct ModelData {
     /// Triangles ready for rasterization.
     pub triangles: Vec<Triangle>,
+    /// If present, the renderer uses this image and skips the triangles.
+    pub preview: Option<image::RgbaImage>,
 }
 
 /// The result type for format loading.
@@ -308,6 +312,11 @@ pub trait FormatLoader: Send + Sync {
         let data = std::fs::read(path)?;
         self.load_from_bytes(&data)
     }
+
+    /// Override this if `load_from_path` can return a preview without a mesh.
+    fn load_mesh_from_path(&self, path: &Path) -> LoadResult {
+        self.load_from_path(path)
+    }
 }
 
 /// Returns all registered format loaders.
@@ -322,6 +331,8 @@ pub trait FormatLoader: Send + Sync {
 pub fn get_loaders() -> Vec<Box<dyn FormatLoader>> {
     vec![
         Box::new(gltf::GltfLoader),
+        Box::new(threemf::ThreeMfLoader),
+        Box::new(stl::StlLoader),
         Box::new(obj::ObjLoader),
         Box::new(bbmodel::BbmodelLoader),
         Box::new(mc_bedrock::McBedrockLoader),
@@ -392,6 +403,16 @@ pub fn load_model(data: &[u8], extension: Option<&str>) -> LoadResult {
 /// assert!(result.is_err());
 /// ```
 pub fn load_model_from_path(path: &Path) -> LoadResult {
+    // An OBJ's `mtllib` is relative to the OBJ.
+    loader_for_path(path)?.load_from_path(path)
+}
+
+/// Loads geometry, ignoring any embedded preview.
+pub fn load_mesh_from_path(path: &Path) -> LoadResult {
+    loader_for_path(path)?.load_mesh_from_path(path)
+}
+
+fn loader_for_path(path: &Path) -> Result<Box<dyn FormatLoader>, LoadError> {
     let extension = path
         .extension()
         .and_then(|e| e.to_str())
@@ -399,8 +420,5 @@ pub fn load_model_from_path(path: &Path) -> LoadResult {
 
     let data = std::fs::read(path)?;
 
-    let loader = find_loader(&data, extension.as_deref()).ok_or(LoadError::UnrecognizedFormat)?;
-
-    // Use path-based loading for formats that need external resource resolution
-    loader.load_from_path(path)
+    find_loader(&data, extension.as_deref()).ok_or(LoadError::UnrecognizedFormat)
 }

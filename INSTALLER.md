@@ -1,39 +1,55 @@
-# Installing glimpse
+# Installing glimpse on Windows
 
-## Using the Installer
+Download [`glimpse-setup.exe`](https://github.com/codename-B/glimpse/releases) and run it. For your own account you don't need admin rights. The first dialog also has an **Install for all users** option.
 
-Download `glimpse-setup.exe` from the [releases page](https://github.com/user/glimpse/releases) and run it as Administrator.
+The extension list is for Explorer's benefit. For instance, you can have glimpse draw the thumbnails for `.stl` and `.3mf` and still open both in your usual slicer. The other choices are `.gltf`, `.glb`, `.bbmodel` and `.json`. To see the result, pick **Medium**, **Large** or **Extra Large** icons in Explorer.
 
-The installer will:
-1. Let you choose which file extensions to register (`.gltf`, `.glb`, `.bbmodel`, `.json`)
-2. Copy `glimpse.dll` to your Program Files directory
-3. Write the necessary COM and shell extension registry keys
-4. Prompt you to restart Windows Explorer so thumbnails appear immediately
+## Which DLL is Explorer using?
 
-> **Tip:** Set your folder view to **Medium**, **Large**, or **Extra Large** icons to see thumbnails.
+For a per-user install the DLL ends up here
+
+```text
+%LOCALAPPDATA%\Programs\glimpse\glimpse.dll
+```
+
+There are two bits to the registration. Each extension you picked gets a thumbnail handler, and the COM class for that handler points back to the DLL. You can check the latter by looking up the default value under
+
+```text
+HKCU\Software\Classes\CLSID\{A4C82A78-4C33-4420-83C4-F77C8C80514D}\InprocServer32
+```
+
+For an all-users install substitute `HKLM` for `HKCU` and look in Program Files for the DLL.
+
+Even with the right path here you can still be running the previous build. Renaming a DLL on disk doesn't unload it from Explorer. That's why, on upgrading, you sometimes get a prompt to restart Explorer. If you're still seeing the old version, or if nothing shows up at all, try restarting Explorer.
+
+A model drawn in a single color is a different problem. If all glimpse gets is a stream of bytes, it has no way of knowing which directory to look in for a separate texture file.
 
 ## Uninstalling
 
-Use **Add or Remove Programs** in Windows Settings, or run the uninstaller from the install directory. The uninstaller removes the DLL, cleans up all registry keys, and restarts Explorer.
+Use **Add or Remove Programs** in Windows Settings or run the uninstaller in the same directory as the DLL. It removes the registry entries and the DLL. Here too you may get the prompt to restart Explorer if it's still using the file.
 
-## Building the Installer from Source
+## Trying a local build
 
-**Prerequisites:**
-- [Rust](https://rustup.rs/) with the `stable-x86_64-pc-windows-msvc` toolchain
-- [Inno Setup 6](https://jrsoftware.org/isinfo.php)
+Install [Rust](https://rustup.rs/) 1.91 or later with the `stable-x86_64-pc-windows-msvc` toolchain. From the root of the checkout run
+
+```powershell
+cargo build --release
+regsvr32 target\release\glimpse.dll
+```
+
+This registers the DLL for your account right where you built it. Nothing gets copied. In particular, if you run `cargo clean` you've just pointed Explorer at a file that may no longer exist. Unregister it first with
+
+```powershell
+regsvr32 /u target\release\glimpse.dll
+```
+
+## Building the installer
+
+For this you need [Inno Setup 6](https://jrsoftware.org/isinfo.php) as well. The registration step above isn't needed.
 
 ```powershell
 cargo build --release
 & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\glimpse.iss
 ```
 
-The output is `target\installer\glimpse-setup.exe`.
-
-## Troubleshooting
-
-| Problem | Solution |
-|---------|----------|
-| No thumbnails appear | Restart Explorer. Verify the DLL path in the registry under `HKLM\SOFTWARE\Classes\CLSID\{A4C82A78-...}\InprocServer32`. |
-| Thumbnails are a solid color | The model may reference external textures that cannot be loaded from a stream. |
-| Installer fails | Make sure you are running as Administrator. |
-| DLL locked / cannot overwrite | Close all Explorer windows and kill `dllhost.exe`, then retry. |
+The result is `target\installer\glimpse-setup.exe`.

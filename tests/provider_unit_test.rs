@@ -9,6 +9,8 @@
 //!
 //! Run with: cargo test --test provider_unit_test -- --nocapture
 
+#![cfg(windows)]
+
 use std::fs;
 use std::path::PathBuf;
 

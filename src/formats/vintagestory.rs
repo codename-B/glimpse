@@ -412,7 +412,10 @@ fn convert_vs_model_to_triangles(model: VsModelFile, ctx: &VsTextureContext) -> 
         return Err(LoadError::NoGeometry);
     }
 
-    Ok(ModelData { triangles })
+    Ok(ModelData {
+        triangles,
+        preview: None,
+    })
 }
 
 /// Returns the rotation angles from a VS element.

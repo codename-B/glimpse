@@ -156,7 +156,10 @@ fn convert_java_model_to_triangles(model: JavaModel) -> LoadResult {
 
     rotate_triangles_y_180(&mut triangles);
 
-    Ok(ModelData { triangles })
+    Ok(ModelData {
+        triangles,
+        preview: None,
+    })
 }
 
 fn convert_java_cube(element: &JavaElement, tex_width: f32, tex_height: f32) -> Vec<Triangle> {

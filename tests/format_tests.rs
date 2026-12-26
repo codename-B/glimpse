@@ -561,3 +561,114 @@ fn test_real_gltf() {
 
     save_test_png(&pixels, 256, 256, "test_output_test_gltf.png");
 }
+
+// ============================================================================
+// STL and 3MF
+// ============================================================================
+
+fn binary_stl() -> Vec<u8> {
+    let mut data = vec![0u8; 80];
+    data.extend(1u32.to_le_bytes());
+    let floats = [
+        0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0f32,
+    ];
+    data.extend(floats.iter().flat_map(|f| f.to_le_bytes()));
+    data.extend([0u8; 2]);
+    data
+}
+
+const ASCII_STL: &[u8] = b"solid t
+ facet normal 0 0 0
+  outer loop
+   vertex 0 0 0
+   vertex 1 0 0
+   vertex 0 0 1
+  endloop
+ endfacet
+endsolid t";
+
+#[test]
+fn test_stl_binary_and_ascii_are_z_up() {
+    for data in [&binary_stl()[..], ASCII_STL] {
+        let loader = formats::find_loader(data, None).unwrap();
+        assert_eq!(loader.name(), "STL");
+
+        let model = loader.load_from_bytes(data).unwrap();
+        assert_eq!(model.triangles.len(), 1);
+        assert_eq!(model.triangles[0].verts[2], [0.0, 1.0, 0.0]);
+    }
+}
+
+fn make_3mf(model: &str) -> Vec<u8> {
+    make_3mf_with(&[("3D/3dmodel.model", model.as_bytes())])
+}
+
+fn make_3mf_with(files: &[(&str, &[u8])]) -> Vec<u8> {
+    use std::io::Write;
+
+    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    let stored =
+        zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    for (name, contents) in files {
+        zip.start_file(*name, stored).unwrap();
+        zip.write_all(contents).unwrap();
+    }
+    zip.finish().unwrap().into_inner()
+}
+
+#[test]
+fn test_3mf_components_transforms_and_colors() {
+    let data = make_3mf(
+        r##"<?xml version="1.0"?>
+<model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
+ <resources>
+  <basematerials id="5"><base name="red" displaycolor="#FF0000"/></basematerials>
+  <object id="1" type="model" pid="5" pindex="0">
+   <mesh>
+    <vertices><vertex x="0" y="0" z="0"/><vertex x="1" y="0" z="0"/><vertex x="0" y="0" z="1"/></vertices>
+    <triangles><triangle v1="0" v2="1" v3="2"/></triangles>
+   </mesh>
+  </object>
+  <object id="2" type="model">
+   <components><component objectid="1" transform="1 0 0 0 1 0 0 0 1 10 0 0"/></components>
+  </object>
+ </resources>
+ <build><item objectid="1"/><item objectid="2" transform="2 0 0 0 2 0 0 0 2 0 0 0"/></build>
+</model>"##,
+    );
+
+    let loader = formats::find_loader(&data, None).unwrap();
+    assert_eq!(loader.name(), "3MF");
+
+    let model = loader.load_from_bytes(&data).unwrap();
+    assert_eq!(model.triangles.len(), 2);
+    assert_eq!(model.triangles[0].color, [1.0, 0.0, 0.0]);
+    assert_eq!(model.triangles[0].verts[2], [0.0, 1.0, 0.0]);
+    // The build item scales the translation too (10 × 2).
+    assert_eq!(model.triangles[1].verts[0], [20.0, 0.0, 0.0]);
+    assert_eq!(model.triangles[1].verts[2], [20.0, 2.0, 0.0]);
+}
+
+#[test]
+fn test_3mf_uses_package_thumbnail() {
+    let red = image::Rgba([255, 0, 0, 255]);
+    let mut png = std::io::Cursor::new(Vec::new());
+    image::RgbaImage::from_pixel(8, 4, red)
+        .write_to(&mut png, image::ImageFormat::Png)
+        .unwrap();
+    let rels = br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+ <Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>
+ <Relationship Target="/Metadata/thumbnail.png" Id="rel1" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail"/>
+</Relationships>"#;
+    let data = make_3mf_with(&[
+        ("_rels/.rels", rels),
+        ("Metadata/thumbnail.png", png.get_ref()),
+    ]);
+
+    let pixels = renderer::render_thumbnail(&data, Some("3mf"), 16, 16).unwrap();
+    let pixel = |x: usize, y: usize| &pixels[(y * 16 + x) * 4..][..4];
+
+    // A 2:1 preview fills rows 4..12.
+    assert_eq!(pixel(8, 8), [255, 0, 0, 255]);
+    assert_eq!(pixel(8, 1), [0, 0, 0, 0]);
+}
