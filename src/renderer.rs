@@ -215,8 +215,6 @@ fn render_model_data(model: ModelData, out_width: u32, out_height: u32) -> Optio
                     let idx = y * w + x;
 
                     if z < depth_buf[idx] {
-                        depth_buf[idx] = z;
-
                         // Interpolate UVs using barycentric coordinates
                         let tex_u = u_bary * tri.uvs[0][0]
                             + v_bary * tri.uvs[1][0]
@@ -244,6 +242,7 @@ fn render_model_data(model: ModelData, out_width: u32, out_height: u32) -> Optio
                         if alpha < 0.5 {
                             continue;
                         }
+                        depth_buf[idx] = z;
 
                         let shaded = base.map(|c| ((c * shade).clamp(0.0, 1.0) * 255.0) as u8);
 

@@ -14,6 +14,7 @@
 
 pub mod bbmodel;
 pub mod gltf;
+pub mod hytale;
 pub mod mc_bedrock;
 pub mod mc_java;
 pub mod obj;
@@ -338,6 +339,7 @@ pub fn get_loaders() -> Vec<Box<dyn FormatLoader>> {
         Box::new(mc_bedrock::McBedrockLoader),
         Box::new(mc_java::McJavaLoader),
         Box::new(vintagestory::VintageStoryLoader),
+        Box::new(hytale::HytaleLoader),
     ]
 }
 

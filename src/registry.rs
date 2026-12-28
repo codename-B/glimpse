@@ -13,7 +13,15 @@ use windows::Win32::UI::Shell::{
 
 use crate::server::CLSID_GLTF_THUMBNAIL;
 
-const EXTENSIONS: [&str; 6] = [".gltf", ".glb", ".bbmodel", ".json", ".stl", ".3mf"];
+const EXTENSIONS: [&str; 7] = [
+    ".gltf",
+    ".glb",
+    ".bbmodel",
+    ".blockymodel",
+    ".json",
+    ".stl",
+    ".3mf",
+];
 
 /// The module handle passed to `DllMain`.
 pub static MODULE: AtomicPtr<c_void> = AtomicPtr::new(std::ptr::null_mut());

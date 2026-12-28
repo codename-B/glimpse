@@ -2,7 +2,7 @@
 
 Download [`glimpse-setup.exe`](https://github.com/codename-B/glimpse/releases) and run it. For your own account you don't need admin rights. The first dialog also has an **Install for all users** option.
 
-The extension list is for Explorer's benefit. For instance, you can have glimpse draw the thumbnails for `.stl` and `.3mf` and still open both in your usual slicer. The other choices are `.gltf`, `.glb`, `.bbmodel` and `.json`. To see the result, pick **Medium**, **Large** or **Extra Large** icons in Explorer.
+The extension list is for Explorer's benefit. For instance, you can have glimpse draw the thumbnails for `.stl` and `.3mf` and still open both in your usual slicer. The other choices are `.gltf`, `.glb`, `.bbmodel`, `.blockymodel` and `.json`. To see the result, pick **Medium**, **Large** or **Extra Large** icons in Explorer.
 
 ## Which DLL is Explorer using?
 

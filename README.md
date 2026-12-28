@@ -15,6 +15,7 @@ The models are from [FrenchKrab/mc-blockbench-models](https://github.com/FrenchK
 * glTF and Wavefront OBJ (`.gltf`, `.glb`, `.obj`)
 * 3MF and STL (`.3mf`, `.stl`)
 * Blockbench, Minecraft Java and Bedrock, and Vintage Story (`.bbmodel`, `.json`)
+* Hytale (`.blockymodel`), textured from the game's definitions or the PNG beside the model
 
 On Windows there's one omission from the list of extensions in the installer, namely `.obj`. You can still pass an OBJ to `glimpse-cli` on either system. It's also in [Dolphin's list](linux/glimpse.thumbnailer).
 
@@ -22,7 +23,7 @@ On Windows there's one omission from the list of extensions in the installer, na
 
 ### Windows
 
-Download and run [`glimpse-setup.exe`](https://github.com/codename-B/glimpse/releases). There's a list of extensions in the installer. Check `.json` for Minecraft or Vintage Story and `.bbmodel` for Blockbench. See [INSTALLER.md](INSTALLER.md) if you're building the DLL yourself.
+Download and run [`glimpse-setup.exe`](https://github.com/codename-B/glimpse/releases). There's a list of extensions in the installer. Check `.json` for Minecraft or Vintage Story, `.bbmodel` for Blockbench and `.blockymodel` for Hytale. See [INSTALLER.md](INSTALLER.md) if you're building the DLL yourself.
 
 ### Linux / KDE Dolphin
 

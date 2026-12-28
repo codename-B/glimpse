@@ -48,6 +48,7 @@ Source: "..\target\release\glimpse-cli.exe"; DestDir: "{app}"; Flags: ignorevers
 Name: "ext_gltf";    Description: "Register .gltf (glTF 3D Model)";         GroupDescription: "File extensions to handle:"; Flags: checkedonce
 Name: "ext_glb";     Description: "Register .glb (GLB 3D Model)";           GroupDescription: "File extensions to handle:"; Flags: checkedonce
 Name: "ext_bbmodel"; Description: "Register .bbmodel (Blockbench 3D Model)"; GroupDescription: "File extensions to handle:"; Flags: checkedonce
+Name: "ext_blockymodel"; Description: "Register .blockymodel (Hytale 3D Model)"; GroupDescription: "File extensions to handle:"; Flags: checkedonce
 Name: "ext_stl";     Description: "Register .stl (STL 3D Model)";           GroupDescription: "File extensions to handle:"; Flags: checkedonce
 Name: "ext_3mf";     Description: "Register .3mf (3MF 3D Model)";           GroupDescription: "File extensions to handle:"; Flags: checkedonce
 Name: "ext_json";    Description: "Register .json (Vintage Story models)";  GroupDescription: "File extensions to handle:"; Flags: checkedonce
@@ -94,6 +95,9 @@ Root: HKA; Subkey: "SOFTWARE\Classes\.bbmodel"; ValueType: string; ValueName: "P
 Root: HKA; Subkey: "SOFTWARE\Classes\.bbmodel\ShellEx\{#MyThumbGUID}"; ValueType: string; ValueName: ""; ValueData: "{#MyCLSID}"; Tasks: ext_bbmodel; Flags: uninsdeletekey
 Root: HKA; Subkey: "SOFTWARE\Classes\bbmodelfile"; ValueType: string; ValueName: ""; ValueData: "Blockbench 3D Model"; Tasks: ext_bbmodel; Flags: uninsdeletekey
 Root: HKA; Subkey: "SOFTWARE\Classes\bbmodelfile\ShellEx\{#MyThumbGUID}"; ValueType: string; ValueName: ""; ValueData: "{#MyCLSID}"; Tasks: ext_bbmodel; Flags: uninsdeletekey
+
+; --- .blockymodel (keep existing association) ---
+Root: HKA; Subkey: "SOFTWARE\Classes\.blockymodel\ShellEx\{#MyThumbGUID}"; ValueType: string; ValueName: ""; ValueData: "{#MyCLSID}"; Tasks: ext_blockymodel; Flags: uninsdeletekey
 
 ; --- .stl (keep existing association) ---
 Root: HKA; Subkey: "SOFTWARE\Classes\.stl\ShellEx\{#MyThumbGUID}"; ValueType: string; ValueName: ""; ValueData: "{#MyCLSID}"; Tasks: ext_stl; Flags: uninsdeletekey
@@ -183,6 +187,8 @@ begin
       RegisterOnExistingClass('.glb');
     if WizardIsTaskSelected('ext_bbmodel') then
       RegisterOnExistingClass('.bbmodel');
+    if WizardIsTaskSelected('ext_blockymodel') then
+      RegisterOnExistingClass('.blockymodel');
     if WizardIsTaskSelected('ext_stl') then
       RegisterOnExistingClass('.stl');
     if WizardIsTaskSelected('ext_3mf') then
@@ -210,6 +216,7 @@ begin
     UnregisterFromExistingClass('.gltf');
     UnregisterFromExistingClass('.glb');
     UnregisterFromExistingClass('.bbmodel');
+    UnregisterFromExistingClass('.blockymodel');
     UnregisterFromExistingClass('.stl');
     UnregisterFromExistingClass('.3mf');
     UnregisterFromExistingClass('.json');

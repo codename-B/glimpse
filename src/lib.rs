@@ -2,7 +2,7 @@
 //!
 //! The renderer and CLI run on Windows and Linux. They read glTF/GLB, Wavefront
 //! OBJ, STL, 3MF, Blockbench (.bbmodel), Minecraft Java and Bedrock (.json),
-//! and Vintage Story (.json) models.
+//! Vintage Story (.json), and Hytale (.blockymodel) models.
 //!
 //! On Windows, File Explorer calls the COM server exported by the library.
 //! On Linux, Dolphin runs `glimpse-cli`.

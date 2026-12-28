@@ -1,4 +1,4 @@
 [Thumbnailer Entry]
 TryExec=glimpse-cli
 Exec=glimpse-cli --size %s --output %o -- %i
-MimeType=model/gltf+json;model/gltf-binary;model/obj;model/stl;model/3mf;application/vnd.ms-3mfdocument;application/x-blockbench;application/json;
+MimeType=model/gltf+json;model/gltf-binary;model/obj;model/stl;model/3mf;application/vnd.ms-3mfdocument;application/x-blockbench;application/x-hytale-blockymodel;application/json;

@@ -31,4 +31,9 @@
     <sub-class-of type="application/json"/>
     <glob pattern="*.bbmodel"/>
   </mime-type>
+  <mime-type type="application/x-hytale-blockymodel">
+    <comment>Hytale model</comment>
+    <sub-class-of type="application/json"/>
+    <glob pattern="*.blockymodel"/>
+  </mime-type>
 </mime-info>

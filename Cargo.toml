@@ -4,7 +4,7 @@ version = "0.5.0"
 edition = "2021"
 rust-version = "1.91"
 license = "MIT"
-description = "glimpse — 3D model thumbnail previews in Windows File Explorer and KDE Dolphin (glTF/GLB, OBJ, STL, 3MF, Blockbench, Minecraft, Vintage Story)"
+description = "glimpse — 3D model thumbnail previews in Windows File Explorer and KDE Dolphin (glTF/GLB, OBJ, STL, 3MF, Blockbench, Minecraft, Vintage Story, Hytale)"
 
 [lib]
 crate-type = ["cdylib", "rlib"]

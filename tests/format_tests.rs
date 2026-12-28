@@ -672,3 +672,93 @@ fn test_3mf_uses_package_thumbnail() {
     assert_eq!(pixel(8, 8), [255, 0, 0, 255]);
     assert_eq!(pixel(8, 1), [0, 0, 0, 0]);
 }
+
+const BLOCKYMODEL: &str = r#"{"nodes": [{
+  "name": "Body",
+  "position": {"x": 0, "y": 0, "z": 0},
+  "orientation": {"x": 0, "y": 0, "z": 0, "w": 1},
+  "shape": {
+    "type": "box", "visible": true,
+    "offset": {"x": 0, "y": 1, "z": 0},
+    "stretch": {"x": 1, "y": 1, "z": 1},
+    "settings": {"size": {"x": 2, "y": 2, "z": 2}},
+    "textureLayout": {"front": {"offset": {"x": 4, "y": 8}, "mirror": {"x": false, "y": false}, "angle": 90}}
+  },
+  "children": [{
+    "name": "Flap",
+    "position": {"x": 3, "y": 0, "z": 0},
+    "orientation": {"x": 0, "y": 0, "z": 0, "w": 1},
+    "shape": {
+      "type": "quad", "visible": true,
+      "offset": {"x": 0, "y": 0, "z": 0},
+      "stretch": {"x": 1, "y": 1, "z": 1},
+      "settings": {"size": {"x": 2, "y": 2}, "normal": "+Z"},
+      "textureLayout": {"front": {"offset": {"x": 0, "y": 0}, "mirror": {"x": false, "y": false}, "angle": 0}}
+    }
+  }]
+}]}"#;
+
+#[test]
+fn test_hytale_nodes_and_rotated_uvs() {
+    let loader = formats::find_loader(BLOCKYMODEL.as_bytes(), None).unwrap();
+    assert_eq!(loader.name(), "Hytale");
+
+    let model = loader.load_from_bytes(BLOCKYMODEL.as_bytes()).unwrap();
+    assert_eq!(model.triangles.len(), 4);
+    let close = |a: [f32; 3], b: [f32; 3]| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-4);
+
+    // The model is turned to face the camera, so +Z becomes -Z.
+    let front = &model.triangles[0];
+    assert!(close(front.verts[0], [1.0, 2.0, -1.0]));
+    assert_eq!(front.uvs, [[4.0, 8.0], [4.0, 10.0], [2.0, 10.0]]);
+
+    // The child sits 3 right of the box centre, not of its pivot.
+    assert!(close(model.triangles[2].verts[0], [-2.0, 2.0, 0.0]));
+}
+
+#[test]
+fn test_hytale_texture_is_found_beside_model() {
+    let dir = std::env::temp_dir().join(format!("glimpse-hytale-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("Chest_Open.blockymodel"), BLOCKYMODEL).unwrap();
+    for (name, width) in [("Bed_Texture.png", 4), ("Chest_Texture.png", 8)] {
+        image::RgbaImage::new(width, 2)
+            .save(dir.join(name))
+            .unwrap();
+    }
+
+    let model = formats::load_model_from_path(&dir.join("Chest_Open.blockymodel")).unwrap();
+    std::fs::remove_dir_all(&dir).unwrap();
+
+    let texture = model.triangles[0].texture.as_ref().unwrap();
+    assert_eq!(texture.width, 8);
+    assert_eq!(model.triangles[0].uvs[0], [0.5, 4.0]);
+}
+
+#[test]
+fn test_hytale_game_model_uses_definitions() {
+    let common = std::env::temp_dir()
+        .join(format!("glimpse-hytale-assets-{}", std::process::id()))
+        .join("Common");
+    let models = common.join("NPC/Intelligent/Trork/Models");
+    std::fs::create_dir_all(models.join("Model_Textures")).unwrap();
+    std::fs::create_dir_all(models.join("Attachments/Eyes")).unwrap();
+    std::fs::write(models.join("Model.blockymodel"), BLOCKYMODEL).unwrap();
+    std::fs::write(
+        models.join("Attachments/Eyes/Eyes.blockymodel"),
+        BLOCKYMODEL,
+    )
+    .unwrap();
+    for (name, width) in [("Model_Texture.png", 4), ("Model_Textures/Green.png", 8)] {
+        image::RgbaImage::new(width, 2)
+            .save(models.join(name))
+            .unwrap();
+    }
+
+    let model = formats::load_model_from_path(&models.join("Model.blockymodel")).unwrap();
+    std::fs::remove_dir_all(common.parent().unwrap()).unwrap();
+
+    // The definition picks the green skin and attaches the eyes.
+    assert_eq!(model.triangles[0].texture.as_ref().unwrap().width, 8);
+    assert_eq!(model.triangles.len(), 8);
+}
