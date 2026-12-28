@@ -156,7 +156,7 @@ begin
   if RegQueryStringValue(HKEY_CLASSES_ROOT, Extension, '', ClassName) and (ClassName <> '') then
     RegWriteStringValue(
       HKA,
-      'SOFTWARE\Classes' + ClassName + '\ShellEx\{E357FCCD-A995-4576-B01F-234630154E96}',
+      'SOFTWARE\Classes\' + ClassName + '\ShellEx\{E357FCCD-A995-4576-B01F-234630154E96}',
       '',
       '{A4C82A78-4C33-4420-83C4-F77C8C80514D}');
 end;
@@ -168,7 +168,7 @@ begin
   if RegQueryStringValue(HKEY_CLASSES_ROOT, Extension, '', ClassName) and (ClassName <> '') then
     RegDeleteKeyIncludingSubkeys(
       HKA,
-      'SOFTWARE\Classes' + ClassName + '\ShellEx\{E357FCCD-A995-4576-B01F-234630154E96}');
+      'SOFTWARE\Classes\' + ClassName + '\ShellEx\{E357FCCD-A995-4576-B01F-234630154E96}');
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
